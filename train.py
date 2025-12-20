@@ -2,11 +2,12 @@ from ultralytics import YOLO
 import time
 import os
 
-model_name = "yolo11n"
+model_name = "yolo11m"
 data_path = "data"
-epochs = 10
+epochs = 26
+batch = 30
 
-model_path = "models/v11/yolo11n.pt"
+model_path = "models/v11/yolo11m.pt"
 
 model = YOLO(model_path)  # load a pretrained model (recommended for training)
 
@@ -14,7 +15,7 @@ print("-"*10, " НАЧАЛО ОБУЧЕНИЯ ", "-"*10)
 
 start_time = time.time()
 
-results = model.train(data=os.path.join(data_path, "data.yaml"), epochs=epochs, imgsz=416, name=f"{model_name}_train")
+results = model.train(data=os.path.join(data_path, "data.yaml"), batch=batch, epochs=epochs, imgsz=416, name=f"{model_name}_train", device='cuda')
 
 end_time = time.time()
 train_duration = end_time - start_time
