@@ -20,13 +20,13 @@
 3. Модель машинного обучения - дообученная модель YOLOv11m
 
 ```
-blood_cell_analyzer/
+BC_detection/
 ├── app.py                 # Основное FastAPI приложение
-├── best.pt               # Модель YOLO (обученная)
+├── trained/               
+│   └── yolo11m_detect.pt  # Модель YOLO (обученная)
 ├── static/
 │   ├── uploads/          # Загруженные изображения
-│   └── css/
-│       └── style.css     # Стили
+│   └── css/              # Стили
 └── templates/
     ├── index.html        # Главная страница
     └── results.html      # Страница результатов
