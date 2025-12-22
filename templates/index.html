@@ -5,110 +5,181 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Анализатор клеток крови</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        .class-color {
+            width: 20px;
+            height: 20px;
+            display: inline-block;
+            border-radius: 3px;
+            margin-right: 8px;
+            border: 1px solid #ddd;
+        }
+    </style>
 </head>
 <body>
-    <div class="container mt-5">
+    <div class="container mt-4">
         <div class="row justify-content-center">
-            <div class="col-md-8">
-                <div class="card">
-                    <div class="card-header bg-primary text-white">
-                        <h3 class="mb-0">Анализатор мазка крови</h3>
+            <div class="col-lg-10">
+                <!-- Заголовок -->
+                <div class="text-center mb-5">
+                    <h1 class="display-5 fw-bold text-primary">
+                        <i class="bi bi-droplet-half"></i> Анализатор мазка крови
+                    </h1>
+                    <p class="lead text-muted">
+                        Автоматическое обнаружение и подсчет клеток крови с использованием YOLO
+                    </p>
+                </div>
+
+                <!-- Карточка загрузки -->
+                <div class="card shadow-lg border-0">
+                    <div class="card-header bg-primary text-white py-3">
+                        <h4 class="mb-0">
+                            <i class="bi bi-upload"></i> Загрузка изображения
+                        </h4>
                     </div>
-                    <div class="card-body">
+
+                    <div class="card-body p-4">
                         {% if error %}
                         <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                            {{ error }}
+                            <i class="bi bi-exclamation-triangle"></i> {{ error }}
                             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
                         {% endif %}
 
-                        <p class="text-muted mb-4">
-                            Загрузите изображение мазка крови для автоматического анализа.
-                            Система обнаружит эритроциты, лейкоциты и тромбоциты.
-                        </p>
-
-                        <form action="/upload" method="post" enctype="multipart/form-data">
-                            <div class="mb-3">
-                                <label for="image" class="form-label">Изображение мазка крови</label>
-                                <input class="form-control" type="file" id="image" name="image" accept="image/*" required>
-                                <div class="form-text">Поддерживаемые форматы: JPG, PNG, TIFF</div>
+                        <!-- Статус модели -->
+                        <div class="alert {% if model_loaded %}alert-success{% else %}alert-warning{% endif %} mb-4">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-{% if model_loaded %}check-circle{% else %}exclamation-triangle{% endif %}"></i>
+                                    <strong>Статус модели:</strong>
+                                    {% if model_loaded %}
+                                        Загружена ({{ model_path }})
+                                    {% else %}
+                                        Не загружена
+                                    {% endif %}
+                                </div>
+                                <div class="badge bg-{% if model_loaded %}success{% else %}warning{% endif %}">
+                                    {% if model_loaded %}Готово к работе{% else %}Требуется настройка{% endif %}
+                                </div>
                             </div>
+                        </div>
 
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label for="magnification" class="form-label">Увеличение микроскопа</label>
-                                    <select class="form-select" id="magnification" name="magnification">
-                                        <option value="400">400x</option>
-                                        <option value="600">600x</option>
-                                        <option value="1000" selected>1000x</option>
-                                        <option value="1500">1500x</option>
+                        <!-- Классы модели -->
+                        <div class="mb-4">
+                            <h5><i class="bi bi-tags"></i> Определяемые классы:</h5>
+                            <div class="row">
+                                {% for class_id, class_info in classes.items() %}
+                                <div class="col-md-4 mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="class-color" style="background-color: rgb({{ class_info.color[2] }}, {{ class_info.color[1] }}, {{ class_info.color[0] }})"></div>
+                                        <div>
+                                            <strong>{{ class_info.display }}</strong>
+                                            <div class="text-muted small">{{ class_info.description }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Форма загрузки -->
+                        <form action="/analyze" method="post" enctype="multipart/form-data">
+                            <div class="row">
+                                <div class="col-md-8 mb-3">
+                                    <label for="image" class="form-label">
+                                        <i class="bi bi-image"></i> Выберите изображение мазка крови
+                                    </label>
+                                    <input class="form-control form-control-lg" type="file"
+                                           id="image" name="image" accept=".jpg,.jpeg,.png,.tiff,.bmp" required>
+                                    <div class="form-text">
+                                        Поддерживаемые форматы: JPG, PNG, TIFF, BMP (макс. 10MB)
+                                    </div>
+                                    <div class="invalid-feedback">
+                                        Пожалуйста, выберите изображение.
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4 mb-3">
+                                    <label for="magnification" class="form-label">
+                                        <i class="bi bi-zoom-in"></i> Увеличение микроскопа
+                                    </label>
+                                    <select class="form-select form-select-lg" id="magnification" name="magnification">
+                                        <option value="400">400×</option>
+                                        <option value="600">600×</option>
+                                        <option value="1000" selected>1000×</option>
+                                        <option value="1500">1500×</option>
                                     </select>
                                 </div>
                             </div>
 
-                            <div class="d-grid gap-2">
-                                <button type="submit" class="btn btn-primary btn-lg">
-                                    <i class="bi bi-upload"></i> Загрузить и проанализировать
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <label for="confidence" class="form-label">
+                                        Порог уверенности:
+                                    </label>
+                                    <input type="number" id="confidence" name="confidence"
+                                           min="0.1" max="0.9" step="0.05">
+                                    <div class="form-text">
+                                        Чем выше значение, тем больше уверенность в обнаружении (но меньше детекций)
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-lg py-3"
+                                        {% if not model_loaded %}disabled{% endif %}>
+                                    <i class="bi bi-play-circle"></i> Запустить анализ
+                                    {% if not model_loaded %}(Модель не загружена){% endif %}
                                 </button>
                             </div>
                         </form>
 
-                        <hr class="my-4">
-
-                        <div class="alert alert-info">
-                            <h5><i class="bi bi-info-circle"></i> Как подготовить изображение:</h5>
-                            <ul class="mb-0">
-                                <li>Используйте качественные изображения с хорошим освещением</li>
-                                <li>Избегайте бликов и артефактов</li>
-                                <li>Рекомендуемое разрешение: не менее 1920x1080 пикселей</li>
-                                <li>Убедитесь, что мазок равномерно распределен</li>
-                            </ul>
+                        <!-- Инструкция -->
+                        <div class="mt-5">
+                            <h5><i class="bi bi-info-circle"></i> Как получить лучшие результаты:</h5>
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <div class="card border-info mb-3">
+                                        <div class="card-body">
+                                            <h6><i class="bi bi-check-circle text-info"></i> Рекомендуется:</h6>
+                                            <ul class="mb-0">
+                                                <li>Хорошее освещение образца</li>
+                                                <li>Четкий фокус микроскопа</li>
+                                                <li>Равномерное распределение клеток</li>
+                                                <li>Минимум артефактов и пятен</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card border-warning mb-3">
+                                        <div class="card-body">
+                                            <h6><i class="bi bi-exclamation-circle text-warning"></i> Избегайте:</h6>
+                                            <ul class="mb-0">
+                                                <li>Размытых изображений</li>
+                                                <li>Сильных бликов</li>
+                                                <li>Наложения клеток</li>
+                                                <li>Низкого разрешения</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="card mt-4">
-                    <div class="card-header bg-secondary text-white">
-                        <h5 class="mb-0">Примеры анализа</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-4">
-                                <div class="card">
-                                    <img src="https://via.placeholder.com/300x200/FF0000/FFFFFF?text=RBC" class="card-img-top" alt="Эритроциты">
-                                    <div class="card-body">
-                                        <h6 class="card-title">Эритроциты</h6>
-                                        <p class="card-text small">Обнаружение и подсчет красных кровяных телец</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="card">
-                                    <img src="https://via.placeholder.com/300x200/00FF00/FFFFFF?text=WBC" class="card-img-top" alt="Лейкоциты">
-                                    <div class="card-body">
-                                        <h6 class="card-title">Лейкоциты</h6>
-                                        <p class="card-text small">Идентификация белых кровяных телец</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="card">
-                                    <img src="https://via.placeholder.com/300x200/0000FF/FFFFFF?text=PLT" class="card-img-top" alt="Тромбоциты">
-                                    <div class="card-body">
-                                        <h6 class="card-title">Тромбоциты</h6>
-                                        <p class="card-text small">Обнаружение тромбоцитов</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <!-- Информация о системе -->
+                <div class="mt-4 text-center text-muted small">
+                    <p>
+                        <i class="bi bi-shield-check"></i>
+                        Система использует модель YOLO от Ultralytics для автоматического обнаружения клеток крови.
+                        Результаты предназначены для помощи в исследованиях и требуют проверки специалистом.
+                    </p>
                 </div>
             </div>
         </div>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="/static/js/script.js"></script>
 </body>
 </html>

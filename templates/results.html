@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Результаты анализа</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        .cell-count-card {
+            transition: transform 0.3s ease;
+            border: none;
+        }
+        .cell-count-card:hover {
+            transform: translateY(-5px);
+        }
+        .rbc-card { border-left: 5px solid #dc3545 !important; }
+        .wbc-card { border-left: 5px solid #198754 !important; }
+        .platelet-card { border-left: 5px solid #0d6efd !important; }
+        .legend-color {
+            width: 25px;
+            height: 25px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        .image-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .class-color {
+            width: 20px;
+            height: 20px;
+            display: inline-block;
+            border-radius: 3px;
+            margin-right: 8px;
+            border: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <!-- Шапка -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="h3 fw-bold text-primary">
+                    <i class="bi bi-clipboard-data"></i> Результаты анализа
+                </h1>
+                <p class="text-muted mb-0">
+                    ID анализа: <code>{{ session_id }}</code> • {{ timestamp[6:8] }}.{{ timestamp[4:6] }}.{{ timestamp[:4] }} {{ timestamp[9:11] }}:{{ timestamp[11:13] }}
+                </p>
+            </div>
+            <a href="/" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left"></i> Новый анализ
+            </a>
+        </div>
+
+        <!-- Основной контент -->
+        <div class="row">
+            <!-- Левая колонка - статистика -->
+            <div class="col-lg-5 mb-4">
+                <!-- Сводка -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0"><i class="bi bi-card-checklist"></i> Сводка анализа</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-6">
+                                <p class="mb-1"><strong>Файл:</strong></p>
+                                <p class="mb-1"><strong>Размер:</strong></p>
+                                <p class="mb-1"><strong>Увеличение:</strong></p>
+                                <p class="mb-1"><strong>Порог уверенности:</strong></p>
+                            </div>
+                            <div class="col-6">
+                                <p class="mb-1 text-truncate">{{ original_filename }}</p>
+                                <p class="mb-1">{{ image_size }} пикселей</p>
+                                <p class="mb-1">{{ magnification }}×</p>
+                                <p class="mb-1">{{ confidence_threshold }}</p>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="alert alert-info mb-0">
+                            <i class="bi bi-clock-history"></i>
+                            <strong>Время обработки:</strong> {{ processing_time }} мс
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Подсчет клеток -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Подсчет клеток</h5>
+                    </div>
+                    <div class="card-body">
+                        {% for cell_type, count in cell_counts.items() %}
+                        <div class="row align-items-center mb-3">
+                            <div class="col-8">
+                                <div class="d-flex align-items-center">
+                                    {% if cell_type == 'Эритроциты' %}
+                                    <div class="class-color" style="background-color: rgb{{ (class_info[1].color[2],class_info[1].color[1],class_info[1].color[0]) }};"></div>
+                                    {% elif cell_type == 'Лейкоциты' %}
+                                    <div class="class-color" style="background-color: rgb{{ (class_info[2].color[2],class_info[2].color[1],class_info[2].color[0]) }};"></div>
+                                    {% elif cell_type == 'Тромбоциты' %}
+                                    <div class="class-color" style="background-color: rgb{{ (class_info[0].color[2], class_info[0].color[1],class_info[0].color[0]) }};"></div>
+                                    {% else %}
+                                    <div class="legend-color" style="background-color: #6c757d;"></div>
+                                    {% endif %}
+                                    <div>
+                                        <strong>{{ cell_type }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-11">
+                                <span class="badge bg-primary rounded-pill fs-6">{{ count }}</span>
+                                <span class="badge bg-primary rounded-pill fs-6">
+                                    {% if cell_type == 'Эритроциты' %}
+                                        {{ cell_concentrarions['1'] }} млн. на мкл
+                                    {% elif cell_type == 'Лейкоциты' %}
+                                        {{ cell_concentrarions['2'] }} тыс. на мкл
+                                    {% elif cell_type == 'Тромбоциты' %}
+                                        {{ cell_concentrarions['0'] }} тыс. на мкл
+                                    {% else %}
+                                        0
+                                    {% endif %}
+                                </span>
+                            </div>
+
+                        </div>
+                        {% endfor %}
+
+                        <hr>
+                        <div class="row">
+                            <div class="col-6">
+                                <h5 class="mb-0">Всего клеток:</h5>
+                            </div>
+                            <div class="col-6 text-end">
+                                <h3 class="text-primary mb-0">{{ total_cells }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Действия -->
+                <div class="card shadow-sm">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0"><i class="bi bi-download"></i> Экспорт результатов</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a href="{{ annotated_path }}" download class="btn btn-outline-primary">
+                                <i class="bi bi-image"></i> Скачать аннотированное изображение
+                            </a>
+                            <button class="btn btn-outline-success" onclick="window.print()">
+                                <i class="bi bi-printer"></i> Распечатать отчет
+                            </button>
+                            <a href="/api/analyze/{{ session_id }}" class="btn btn-outline-info" target="_blank">
+                                <i class="bi bi-code-slash"></i> Получить JSON
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Правая колонка - изображения -->
+            <div class="col-lg-7">
+                <!-- Аннотированное изображение -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-eye"></i> Результат обнаружения</h5>
+                        <div class="legend">
+                            <small class="text-muted">
+                                <span class="me-3"><span style="color: rgb{{ (class_info[1].color[2],class_info[1].color[1],class_info[1].color[0]) }};">■</span> Эритроциты</span>
+                                <span class="me-3"><span style="color: rgb{{ (class_info[2].color[2],class_info[2].color[1],class_info[2].color[0]) }};">■</span> Лейкоциты</span>
+                                <span><span style="color: rgb{{ (class_info[0].color[2], class_info[0].color[1],class_info[0].color[0]) }};">■</span> Тромбоциты</span>
+                            </small>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="image-container">
+                            {% if annotated_path %}
+                            <img src="{{ annotated_path }}"
+                                 class="img-fluid rounded"
+                                 alt="Аннотированное изображение"
+                                 style="max-height: 500px; width: 100%; object-fit: contain;">
+                            {% else %}
+                            <div class="text-center py-5">
+                                <i class="bi bi-image text-muted" style="font-size: 3rem;"></i>
+                                <p class="text-muted mt-3">Изображение недоступно</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="p-3">
+                            <p class="mb-0 text-muted small">
+                                <i class="bi bi-info-circle"></i>
+                                Клетки обнаружены: <strong>{{ detections_count }}</strong> объектов
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Оригинальное изображение -->
+                <div class="card shadow-sm">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0"><i class="bi bi-file-image"></i> Оригинальное изображение</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="image-container">
+                            {% if original_path %}
+                            <img src="{{ original_path }}"
+                                 class="img-fluid rounded"
+                                 alt="Оригинальное изображение"
+                                 style="max-height: 300px; width: 100%; object-fit: contain;">
+                            {% else %}
+                            <div class="text-center py-5">
+                                <i class="bi bi-image text-muted" style="font-size: 3rem;"></i>
+                                <p class="text-muted mt-3">Изображение недоступно</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Примечание -->
+                <div class="alert alert-warning mt-4">
+                    <h6><i class="bi bi-exclamation-triangle"></i> Важное примечание</h6>
+                    <p class="mb-0 small">
+                        Данная система предназначена для исследовательских целей и помощи в лабораторных работах.
+                        Результаты требуют проверки и интерпретации квалифицированным специалистом.
+                        Для постановки диагноза необходимы дополнительные клинические исследования.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
